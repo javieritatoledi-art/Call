@@ -1,0 +1,899 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>xPlay — Admin</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:     #07070e;
+  --bg2:    #0d0d1a;
+  --card:   #111120;
+  --card2:  #181830;
+  --accent: #e50914;
+  --a2:     #ff6b35;
+  --green:  #22c55e;
+  --yellow: #f5c518;
+  --blue:   #3b82f6;
+  --purple: #a78bfa;
+  --text:   #f0f0f0;
+  --muted:  #555;
+  --border: #ffffff0f;
+  --api:    http://142.132.152.157:3000;
+}
+*, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+html { scroll-behavior:smooth; }
+body { background:var(--bg); color:var(--text); font-family:'Outfit',sans-serif; display:flex; min-height:100vh; overflow-x:hidden; }
+
+/* ── SIDEBAR ── */
+.sidebar {
+  width:220px; flex-shrink:0; background:var(--bg2);
+  border-right:1px solid var(--border);
+  display:flex; flex-direction:column;
+  position:fixed; inset:0 auto 0 0; z-index:200;
+  transition:width .25s;
+}
+.sb-logo {
+  padding:22px 18px 16px;
+  border-bottom:1px solid var(--border);
+  font-family:'Bebas Neue',sans-serif; font-size:26px;
+  color:var(--accent); letter-spacing:3px; line-height:1;
+}
+.sb-logo span { color:#fff; }
+.sb-logo small { display:block; font-family:'Outfit',sans-serif; font-size:10px; font-weight:600; letter-spacing:2px; color:var(--muted); margin-top:3px; text-transform:uppercase; }
+.sb-nav { flex:1; overflow-y:auto; padding:12px 10px; }
+.sb-group { margin-bottom:20px; }
+.sb-label { font-size:9px; font-weight:700; letter-spacing:2px; text-transform:uppercase; color:var(--muted); padding:0 8px; margin-bottom:6px; }
+.sb-item {
+  display:flex; align-items:center; gap:10px;
+  padding:9px 10px; border-radius:8px;
+  color:#777; font-size:13px; font-weight:500;
+  cursor:pointer; text-decoration:none;
+  transition:background .15s, color .15s;
+  margin-bottom:1px; border:1px solid transparent;
+}
+.sb-item:hover { background:#ffffff08; color:#ccc; }
+.sb-item.active {
+  background:linear-gradient(135deg,#e5091418,#ff6b3510);
+  border-color:#e5091430; color:#fff;
+}
+.sb-icon { font-size:16px; width:20px; text-align:center; flex-shrink:0; }
+.sb-bottom { padding:12px; border-top:1px solid var(--border); }
+.sb-user { display:flex; align-items:center; gap:10px; padding:10px; border-radius:8px; background:#ffffff06; }
+.sb-avatar { width:32px; height:32px; border-radius:6px; background:linear-gradient(135deg,var(--accent),var(--a2)); display:flex; align-items:center; justify-content:center; font-weight:700; font-size:13px; flex-shrink:0; }
+.sb-uname { font-size:12px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.sb-urole { font-size:10px; color:var(--muted); }
+
+/* ── MAIN ── */
+.main { margin-left:220px; flex:1; min-width:0; padding:28px 32px; }
+
+/* ── PAGE HEADER ── */
+.ph { display:flex; align-items:center; justify-content:space-between; margin-bottom:26px; flex-wrap:wrap; gap:12px; }
+.ph-title { font-family:'Bebas Neue',sans-serif; font-size:30px; letter-spacing:1px; }
+.ph-title em { color:var(--accent); font-style:normal; }
+
+/* ── BUTTONS ── */
+.btn {
+  display:inline-flex; align-items:center; gap:7px;
+  padding:10px 20px; border-radius:8px;
+  font-family:'Outfit',sans-serif; font-size:13px; font-weight:600;
+  cursor:pointer; border:none; text-decoration:none;
+  transition:all .2s; white-space:nowrap;
+}
+.btn-red    { background:var(--accent); color:#fff; }
+.btn-red:hover { background:#c40812; }
+.btn-green  { background:var(--green); color:#000; }
+.btn-green:hover { background:#16a34a; color:#fff; }
+.btn-ghost  { background:#ffffff0f; color:#ccc; border:1px solid #ffffff18; }
+.btn-ghost:hover { background:#ffffff18; color:#fff; }
+.btn-danger { background:#ff000018; color:#ff5555; border:1px solid #ff000028; }
+.btn-danger:hover { background:#ff000028; }
+.btn-sm  { padding:7px 14px; font-size:12px; }
+.btn-ico { padding:8px; border-radius:7px; }
+
+/* ── STATS ── */
+.stats { display:grid; grid-template-columns:repeat(4,1fr); gap:14px; margin-bottom:26px; }
+.stat { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:18px 20px; position:relative; overflow:hidden; }
+.stat::after { content:''; position:absolute; top:0; left:0; right:0; height:2px; }
+.stat.s-red::after   { background:var(--accent); }
+.stat.s-green::after { background:var(--green); }
+.stat.s-blue::after  { background:var(--blue); }
+.stat.s-yellow::after{ background:var(--yellow); }
+.stat-val { font-family:'Bebas Neue',sans-serif; font-size:38px; line-height:1; }
+.stat-lbl { font-size:11px; color:var(--muted); font-weight:600; margin-top:4px; text-transform:uppercase; letter-spacing:.5px; }
+.stat-ico { position:absolute; right:14px; top:50%; transform:translateY(-50%); font-size:26px; opacity:.12; }
+
+/* ── SECTION PAGES ── */
+.page { display:none; }
+.page.on { display:block; animation:fadeIn .2s ease; }
+@keyframes fadeIn { from{opacity:0;transform:translateY(6px)} to{opacity:1;transform:none} }
+
+/* ── CARD PANEL ── */
+.panel { background:var(--card); border:1px solid var(--border); border-radius:12px; overflow:hidden; }
+.panel-hd { padding:14px 20px; border-bottom:1px solid var(--border); font-size:13px; font-weight:600; display:flex; align-items:center; gap:8px; }
+
+/* ── FORM ── */
+.fg { display:flex; flex-direction:column; gap:5px; }
+.fg label { font-size:11px; font-weight:700; color:#666; text-transform:uppercase; letter-spacing:.6px; }
+.fg input,.fg textarea,.fg select {
+  background:#0a0a16; border:1px solid var(--border);
+  border-radius:8px; padding:10px 13px; color:#fff;
+  font-family:'Outfit',sans-serif; font-size:13px;
+  outline:none; transition:border .2s;
+}
+.fg input:focus,.fg textarea:focus,.fg select:focus { border-color:var(--accent); }
+.fg textarea { resize:none; height:80px; }
+.fg select option { background:#1a1a2e; }
+.fg input[readonly] { opacity:.5; cursor:not-allowed; }
+.grid2 { display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-bottom:14px; }
+.grid3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:14px; margin-bottom:14px; }
+.full  { grid-column:1/-1; }
+
+/* ── TMDB RESULTS ── */
+.tmdb-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(120px,1fr)); gap:10px; margin:14px 0; }
+.tmdb-card {
+  background:var(--card2); border:1px solid var(--border);
+  border-radius:9px; overflow:hidden; cursor:pointer;
+  transition:border-color .2s, transform .2s; position:relative;
+}
+.tmdb-card:hover { border-color:var(--accent); transform:translateY(-2px); }
+.tmdb-card.sel   { border-color:var(--green); }
+.tmdb-card img   { width:100%; aspect-ratio:2/3; object-fit:cover; display:block; }
+.tmdb-card .noposter { width:100%; aspect-ratio:2/3; background:#181830; display:flex; align-items:center; justify-content:center; font-size:22px; }
+.tmdb-card-body  { padding:7px 8px; }
+.tmdb-card-title { font-size:10px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.tmdb-card-meta  { font-size:9px; color:var(--muted); margin-top:2px; }
+.tmdb-sel-badge  { position:absolute; top:5px; right:5px; background:var(--green); color:#000; font-size:9px; font-weight:800; padding:2px 5px; border-radius:3px; }
+
+/* ── MOVIE PREVIEW ── */
+.movie-preview {
+  display:none; align-items:flex-start; gap:14px;
+  background:var(--card2); border:1px solid var(--border);
+  border-radius:10px; padding:14px; margin-bottom:14px;
+}
+.movie-preview img { width:72px; border-radius:7px; aspect-ratio:2/3; object-fit:cover; flex-shrink:0; }
+.mp-title { font-size:15px; font-weight:700; margin-bottom:4px; }
+.mp-badges { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:6px; }
+.badge { padding:2px 8px; border-radius:4px; font-size:10px; font-weight:600; }
+.bg  { background:#ffffff10; color:#999; }
+.bgg { background:#22c55e18; color:#86efac; border:1px solid #22c55e30; }
+.bgy { background:#f5c51818; color:#fde68a; border:1px solid #f5c51830; }
+.bgp { background:#a78bfa18; color:#c4b5fd; border:1px solid #a78bfa30; }
+.mp-overview { font-size:12px; color:#777; line-height:1.5; }
+
+/* ── FILE UPLOAD ZONE ── */
+.upload-zone {
+  border:2px dashed #ffffff18; border-radius:10px;
+  padding:28px; text-align:center; cursor:pointer;
+  transition:all .25s; position:relative; margin-bottom:14px;
+}
+.upload-zone:hover,.upload-zone.drag { border-color:var(--accent); background:#e5091408; }
+.upload-zone input { position:absolute; inset:0; opacity:0; cursor:pointer; }
+.uz-icon { font-size:30px; margin-bottom:8px; }
+.uz-text { font-size:13px; color:var(--muted); }
+.uz-text strong { color:#aaa; }
+.progress { background:#0a0a16; border-radius:6px; height:6px; overflow:hidden; margin-top:10px; display:none; }
+.progress-bar { height:100%; background:linear-gradient(90deg,var(--accent),var(--a2)); width:0; transition:width .3s; border-radius:6px; }
+.upload-status { font-size:12px; color:var(--muted); margin-top:6px; min-height:18px; }
+
+/* ── TABLES ── */
+.tbl { width:100%; border-collapse:collapse; }
+.tbl th { padding:11px 16px; text-align:left; font-size:10px; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:.5px; background:#ffffff04; border-bottom:1px solid var(--border); }
+.tbl td { padding:12px 16px; border-bottom:1px solid var(--border); font-size:13px; vertical-align:middle; }
+.tbl tr:last-child td { border-bottom:none; }
+.tbl tr:hover td { background:#ffffff04; }
+.tbl-thumb { width:36px; height:52px; border-radius:5px; object-fit:cover; background:#181830; display:inline-flex; align-items:center; justify-content:center; font-size:14px; }
+.tbl-title { font-weight:600; }
+.tbl-sub   { font-size:11px; color:var(--muted); }
+.tbl-actions { display:flex; gap:6px; }
+
+/* ── STATUS DOT ── */
+.dot { display:inline-flex; align-items:center; gap:5px; font-size:11px; }
+.dot::before { content:''; width:6px; height:6px; border-radius:50%; background:var(--green); }
+.dot.off::before { background:#ff4444; }
+
+/* ── FILE ROWS ── */
+.file-row { display:flex; align-items:center; gap:12px; padding:13px 18px; border-bottom:1px solid var(--border); transition:background .15s; }
+.file-row:hover { background:#ffffff04; }
+.file-row:last-child { border-bottom:none; }
+.file-row-name { flex:1; font-size:13px; font-weight:500; word-break:break-all; }
+.file-row-size { font-size:11px; color:var(--muted); white-space:nowrap; margin-right:4px; }
+
+/* ── SEARCH BAR ── */
+.sbar { display:flex; gap:10px; margin-bottom:16px; }
+.sbar input { flex:1; background:var(--card); border:1px solid var(--border); border-radius:8px; padding:10px 14px; color:#fff; font-family:'Outfit',sans-serif; font-size:13px; outline:none; transition:border .2s; }
+.sbar input:focus { border-color:var(--accent); }
+
+/* ── MODAL ── */
+.modal-bg { position:fixed; inset:0; background:#000000bb; z-index:900; display:none; align-items:center; justify-content:center; backdrop-filter:blur(6px); }
+.modal-bg.on { display:flex; }
+.modal-box { background:#0f0f1c; border:1px solid var(--border); border-radius:14px; padding:26px; width:90%; max-width:560px; max-height:90vh; overflow-y:auto; }
+.modal-box h3 { font-family:'Bebas Neue',sans-serif; font-size:22px; letter-spacing:1px; margin-bottom:18px; }
+.modal-footer { display:flex; gap:10px; justify-content:flex-end; margin-top:18px; }
+
+/* ── EMPTY ── */
+.empty { text-align:center; padding:50px 20px; color:var(--muted); }
+.empty-icon { font-size:36px; margin-bottom:12px; }
+.empty p { font-size:13px; }
+
+/* ── TOAST ── */
+.toast { position:fixed; bottom:20px; right:20px; z-index:9999; background:#0f0f1c; border:1px solid var(--border); border-radius:10px; padding:13px 18px; font-size:13px; transform:translateY(80px); opacity:0; transition:all .3s; pointer-events:none; max-width:320px; }
+.toast.on { transform:none; opacity:1; }
+.toast.ok  { border-color:var(--green); }
+.toast.err { border-color:#ff4444; }
+.toast.warn{ border-color:var(--yellow); }
+
+/* ── LOADING ── */
+.spinner { display:inline-block; width:16px; height:16px; border:2px solid #ffffff20; border-top-color:#fff; border-radius:50%; animation:spin .6s linear infinite; }
+@keyframes spin { to { transform:rotate(360deg); } }
+
+/* ── QUICK ACCESS ── */
+.quick-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.quick-btn { display:flex; align-items:center; gap:10px; padding:13px 16px; background:var(--card2); border:1px solid var(--border); border-radius:9px; cursor:pointer; font-size:13px; font-weight:500; color:#aaa; transition:all .2s; text-decoration:none; }
+.quick-btn:hover { border-color:#ffffff25; color:#fff; background:#ffffff08; }
+
+/* ── DASHBOARD RECENT ── */
+.recent-list { display:flex; flex-direction:column; gap:10px; }
+.recent-item { display:flex; align-items:center; gap:10px; }
+.recent-thumb { width:30px; height:44px; border-radius:4px; object-fit:cover; background:#181830; flex-shrink:0; display:flex; align-items:center; justify-content:center; font-size:12px; }
+
+@media(max-width:860px) {
+  .sidebar { width:52px; }
+  .sb-logo span,.sb-label,.sb-item span,.sb-uname,.sb-urole,.sb-logo small { display:none; }
+  .sb-logo { padding:16px 14px; font-size:20px; }
+  .sb-item { justify-content:center; padding:10px; }
+  .sb-icon { width:auto; }
+  .main { margin-left:52px; padding:18px; }
+  .stats { grid-template-columns:1fr 1fr; }
+  .grid2,.grid3 { grid-template-columns:1fr; }
+}
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <div class="sb-logo">X<span>PLAY</span><small>Admin Panel</small></div>
+  <nav class="sb-nav">
+    <div class="sb-group">
+      <div class="sb-label">Principal</div>
+      <div class="sb-item active" data-page="dashboard"><span class="sb-icon">📊</span><span>Dashboard</span></div>
+      <div class="sb-item" data-page="movies"><span class="sb-icon">🎬</span><span>Películas</span></div>
+      <div class="sb-item" data-page="add"><span class="sb-icon">➕</span><span>Agregar película</span></div>
+      <div class="sb-item" data-page="files"><span class="sb-icon">🖥️</span><span>Archivos servidor</span></div>
+    </div>
+    <div class="sb-group">
+      <div class="sb-label">Usuarios</div>
+      <div class="sb-item" data-page="resellers"><span class="sb-icon">👥</span><span>Revendedores</span></div>
+      <div class="sb-item" data-page="users"><span class="sb-icon">👤</span><span>Usuarios</span></div>
+    </div>
+    <div class="sb-group">
+      <div class="sb-label">Accesos</div>
+      <a class="sb-item" href="index.html"><span class="sb-icon">🌐</span><span>Ver xPlay</span></a>
+      <div class="sb-item" id="logoutBtn"><span class="sb-icon">⏻</span><span>Cerrar sesión</span></div>
+    </div>
+  </nav>
+  <div class="sb-bottom">
+    <div class="sb-user">
+      <div class="sb-avatar" id="sbAvatar">A</div>
+      <div><div class="sb-uname" id="sbName">Admin</div><div class="sb-urole">Administrador</div></div>
+    </div>
+  </div>
+</aside>
+
+<!-- MAIN -->
+<main class="main">
+
+  <!-- ── DASHBOARD ── -->
+  <div class="page on" id="page-dashboard">
+    <div class="ph">
+      <div class="ph-title">Dashboard <em>xPlay</em></div>
+      <button class="btn btn-red" onclick="nav('add')">+ Agregar película</button>
+    </div>
+    <div class="stats">
+      <div class="stat s-red"><div class="stat-val" id="stMovies">0</div><div class="stat-lbl">Películas</div><div class="stat-ico">🎬</div></div>
+      <div class="stat s-green"><div class="stat-val" id="stUsers">0</div><div class="stat-lbl">Usuarios</div><div class="stat-ico">👤</div></div>
+      <div class="stat s-blue"><div class="stat-val" id="stResellers">0</div><div class="stat-lbl">Revendedores</div><div class="stat-ico">👥</div></div>
+      <div class="stat s-yellow"><div class="stat-val" id="stFiles">—</div><div class="stat-lbl">Archivos</div><div class="stat-ico">🖥️</div></div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+      <div class="panel">
+        <div class="panel-hd">🎬 Últimas películas</div>
+        <div style="padding:14px;" id="dashRecent"><div class="empty"><div class="empty-icon">🎬</div><p>Sin películas aún</p></div></div>
+      </div>
+      <div class="panel">
+        <div class="panel-hd">⚡ Acceso rápido</div>
+        <div style="padding:14px;">
+          <div class="quick-grid">
+            <div class="quick-btn" onclick="nav('add')">➕ Nueva película</div>
+            <div class="quick-btn" onclick="nav('files')">🖥️ Archivos</div>
+            <div class="quick-btn" onclick="nav('resellers')">👥 Revendedores</div>
+            <a class="quick-btn" href="index.html">🌐 Ver xPlay</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── ADD MOVIE ── -->
+  <div class="page" id="page-add">
+    <div class="ph">
+      <div class="ph-title">Agregar <em>Película</em></div>
+    </div>
+
+    <!-- TMDB Search -->
+    <div class="panel" style="margin-bottom:16px;">
+      <div class="panel-hd">🔍 Buscar en TMDB — autocompleta todo</div>
+      <div style="padding:16px;">
+        <div style="display:flex;gap:10px;margin-bottom:4px;">
+          <input class="fg" style="flex:1;background:#0a0a16;border:1px solid var(--border);border-radius:8px;padding:10px 14px;color:#fff;font-family:'Outfit',sans-serif;font-size:13px;outline:none;" id="tmdbQ" placeholder="Escribe el nombre de la película y presiona Buscar..." onkeydown="if(event.key==='Enter')tmdbSearch()">
+          <button class="btn btn-red" onclick="tmdbSearch()" id="tmdbBtn">Buscar</button>
+        </div>
+        <div id="tmdbResults" class="tmdb-grid"></div>
+      </div>
+    </div>
+
+    <!-- Preview -->
+    <div class="movie-preview" id="moviePreview">
+      <img id="prevImg" src="" alt="">
+      <div>
+        <div class="mp-title" id="prevTitle">—</div>
+        <div class="mp-badges" id="prevBadges"></div>
+        <div class="mp-overview" id="prevOverview"></div>
+      </div>
+    </div>
+
+    <!-- Form -->
+    <div class="panel">
+      <div class="panel-hd">📋 Datos de la película</div>
+      <div style="padding:20px;">
+        <div class="grid2">
+          <div class="fg"><label>Título *</label><input id="fTitle" placeholder="Título de la película"></div>
+          <div class="fg"><label>Título original</label><input id="fOTitle" placeholder="Original title"></div>
+        </div>
+        <div class="grid3">
+          <div class="fg"><label>Año</label><input id="fYear" placeholder="2024"></div>
+          <div class="fg"><label>Género</label><input id="fGenre" placeholder="Acción, Drama..."></div>
+          <div class="fg"><label>Rating TMDB</label><input id="fRating" placeholder="8.5"></div>
+        </div>
+        <div class="grid2" style="margin-bottom:14px;">
+          <div class="fg"><label>Duración (min)</label><input id="fRuntime" placeholder="120"></div>
+          <div class="fg"><label>Idioma</label><input id="fLang" placeholder="Español"></div>
+        </div>
+        <div style="margin-bottom:14px;">
+          <div class="fg"><label>Sinopsis</label><textarea id="fOverview" placeholder="Sinopsis de la película..."></textarea></div>
+        </div>
+        <div class="grid2">
+          <div class="fg"><label>Director</label><input id="fDirector" placeholder="Nombre del director"></div>
+          <div class="fg"><label>Reparto</label><input id="fCast" placeholder="Actor 1, Actor 2..."></div>
+        </div>
+        <div class="grid2" style="margin-top:14px;">
+          <div class="fg"><label>TMDB ID</label><input id="fTmdbId" readonly placeholder="Auto desde TMDB"></div>
+          <div class="fg"><label>Poster path</label><input id="fPoster" placeholder="/xxxxxx.jpg"></div>
+        </div>
+        <div class="grid2" style="margin-top:14px;">
+          <div class="fg"><label>Backdrop path</label><input id="fBackdrop" placeholder="/xxxxxx.jpg"></div>
+          <div class="fg"><label>URL video en servidor *</label><input id="fVideoUrl" placeholder="http://142.132.152.157:3000/uploads/movies/pelicula.mp4"></div>
+        </div>
+
+        <!-- Upload -->
+        <div style="margin-top:16px;margin-bottom:16px;">
+          <div style="font-size:11px;font-weight:700;color:#666;text-transform:uppercase;letter-spacing:.6px;margin-bottom:8px;">Subir video al servidor</div>
+          <div class="upload-zone" id="uploadZone">
+            <input type="file" id="videoFile" accept="video/*" onchange="onFileSelect(this)">
+            <div class="uz-icon">📁</div>
+            <div class="uz-text"><strong>Arrastra el video aquí</strong> o haz clic para seleccionar</div>
+            <div class="uz-text" style="font-size:11px;margin-top:4px;">MP4, MKV, AVI, MOV — Máx 50 GB</div>
+            <div class="progress" id="uploadBar"><div class="progress-bar" id="uploadBarFill"></div></div>
+            <div class="upload-status" id="uploadStatus"></div>
+          </div>
+        </div>
+
+        <div style="display:flex;gap:10px;flex-wrap:wrap;">
+          <button class="btn btn-green" onclick="saveMovie()">✓ Guardar película</button>
+          <button class="btn btn-ghost" onclick="clearForm()">✕ Limpiar todo</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── MOVIES LIST ── -->
+  <div class="page" id="page-movies">
+    <div class="ph">
+      <div class="ph-title">Gestión de <em>Películas</em></div>
+      <button class="btn btn-red" onclick="nav('add')">+ Agregar</button>
+    </div>
+    <div class="sbar">
+      <input placeholder="Buscar película..." oninput="filterTbl(this.value)">
+    </div>
+    <div class="panel">
+      <table class="tbl">
+        <thead><tr><th></th><th>Título</th><th>Año</th><th>Rating</th><th>Video</th><th>Acciones</th></tr></thead>
+        <tbody id="moviesTbl"><tr><td colspan="6" style="text-align:center;padding:40px;color:var(--muted);">Cargando...</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ── SERVER FILES ── -->
+  <div class="page" id="page-files">
+    <div class="ph">
+      <div class="ph-title">Archivos del <em>Servidor</em></div>
+      <button class="btn btn-ghost" onclick="loadFiles()">↺ Actualizar</button>
+    </div>
+    <div style="background:var(--card);border:1px solid var(--border);border-radius:8px;padding:11px 16px;margin-bottom:14px;font-size:12px;color:var(--muted);display:flex;align-items:center;gap:8px;">
+      📂 <strong style="color:#aaa;">http://142.132.152.157:3000/uploads/movies/</strong>
+    </div>
+    <div class="panel" id="filesPanel">
+      <div class="empty"><div class="empty-icon">⏳</div><p>Cargando archivos...</p></div>
+    </div>
+  </div>
+
+  <!-- ── RESELLERS ── -->
+  <div class="page" id="page-resellers">
+    <div class="ph">
+      <div class="ph-title">Panel de <em>Revendedores</em></div>
+      <button class="btn btn-red" onclick="openResellerModal()">+ Crear revendedor</button>
+    </div>
+    <div class="panel">
+      <table class="tbl">
+        <thead><tr><th>Nombre</th><th>Usuario</th><th>Tipo</th><th>Paquete</th><th>Estado</th><th>Acciones</th></tr></thead>
+        <tbody id="resellersTbl"><tr><td colspan="6" style="text-align:center;padding:40px;color:var(--muted);">Sin revendedores</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ── USERS ── -->
+  <div class="page" id="page-users">
+    <div class="ph"><div class="ph-title">Gestión de <em>Usuarios</em></div></div>
+    <div class="panel">
+      <table class="tbl">
+        <thead><tr><th>Usuario</th><th>Email</th><th>UID</th><th>Estado</th></tr></thead>
+        <tbody id="usersTbl"><tr><td colspan="4" style="text-align:center;padding:40px;color:var(--muted);">Cargando...</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+
+</main>
+
+<!-- MODAL RESELLER -->
+<div class="modal-bg" id="resellerModal">
+  <div class="modal-box">
+    <h3>Crear Revendedor</h3>
+    <div class="grid2"><div class="fg"><label>Nombre *</label><input id="rName" placeholder="Nombre completo"></div><div class="fg"><label>Usuario *</label><input id="rUser" placeholder="username"></div></div>
+    <div class="grid2" style="margin-top:14px;"><div class="fg"><label>Contraseña *</label><input type="password" id="rPass" placeholder="Contraseña"></div><div class="fg"><label>Confirmar *</label><input type="password" id="rPass2" placeholder="Confirmar"></div></div>
+    <div class="grid2" style="margin-top:14px;"><div class="fg"><label>E-Mail</label><input type="email" id="rEmail" placeholder="email@ejemplo.com"></div><div class="fg"><label>Móvil</label><input id="rMobile" placeholder="+56 9 XXXX XXXX"></div></div>
+    <div class="grid2" style="margin-top:14px;">
+      <div class="fg"><label>Tipo *</label><select id="rType"><option value="">Seleccionar...</option><option value="super">Súper revendedor</option><option value="reseller">Revendedor</option></select></div>
+      <div class="fg"><label>Estado</label><select id="rStatus"><option value="active">Activo</option><option value="inactive">Inactivo</option></select></div>
+    </div>
+    <div class="grid2" style="margin-top:14px;">
+      <div class="fg"><label>Paquete *</label><select id="rPkg"><option value="">Seleccionar...</option><option value="1m">1 MES TODO</option><option value="3m">3 MESES TODO</option><option value="6m1">6+1 MESES TODO</option><option value="12m2">12+2 MESES TODO</option></select></div>
+      <div class="fg"><label>Créditos</label><select id="rCredits"><option value="">Seleccionar...</option><option value="10">10 créditos</option><option value="25">25 créditos</option><option value="50">50 créditos</option><option value="100">100 créditos</option></select></div>
+    </div>
+    <div class="fg" style="margin-top:14px;"><label>Número de serie</label><input id="rSerial" placeholder="Opcional"></div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeResellerModal()">Cancelar</button>
+      <button class="btn btn-green" onclick="saveReseller()">✓ Crear revendedor</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL CONFIRM -->
+<div class="modal-bg" id="confirmModal">
+  <div class="modal-box" style="max-width:380px;">
+    <h3 id="confirmTitle">¿Confirmar?</h3>
+    <p id="confirmMsg" style="color:var(--muted);font-size:13px;line-height:1.5;"></p>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeConfirm()">Cancelar</button>
+      <button class="btn btn-danger" id="confirmOk">Eliminar</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- FIREBASE -->
+<script type="module">
+import { initializeApp }      from 'https://www.gstatic.com/firebasejs/10.7.0/firebase-app.js';
+import { getAuth, onAuthStateChanged, signOut } from 'https://www.gstatic.com/firebasejs/10.7.0/firebase-auth.js';
+import { getFirestore, collection, addDoc, deleteDoc, doc, onSnapshot, orderBy, query, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.7.0/firebase-firestore.js';
+
+/* ── CONFIG ── */
+const FB = { apiKey:"AIzaSyBtBuJ_6uCP8H4p7dP5nTmbnG3-Ktmx7Xc", authDomain:"xplay-f6ef7.firebaseapp.com", projectId:"xplay-f6ef7", storageBucket:"xplay-f6ef7.firebasestorage.app", messagingSenderId:"618450591490", appId:"1:618450591490:web:1fdc02c13e199ee455ec1b" };
+const API    = 'http://142.132.152.157:3000';
+const TMDB   = 'eyJhbGciOiJIUzI1NiJ9.eyJhdWQiOiIwYmU5MWZlYTc5OTY2NmE0ZTMxODI3Y2M0OTRmNTc5NyIsIm5iZiI6MTc3NTc3NTc1NC40OTQwMDAyLCJzdWIiOiI2OWQ4MzAwYTg3NGMyOTc2MGUwZGJjOTkiLCJzY29wZXMiOlsiYXBpX3JlYWQiXSwidmVyc2lvbiI6MX0.i0LY9yO_ZgAs92t18Ujdp2UqYBXIG6uoYkIiulGV93E';
+
+const app  = initializeApp(FB);
+const auth = getAuth(app);
+const db   = getFirestore(app);
+
+let allMovies   = [];
+let allResellers= [];
+let confirmCb   = null;
+
+/* ── AUTH ── */
+onAuthStateChanged(auth, user => {
+  if(!user){ window.location.href='index.html'; return; }
+  const n = user.displayName || user.email.split('@')[0];
+  document.getElementById('sbName').textContent = n;
+  document.getElementById('sbAvatar').textContent = n[0].toUpperCase();
+  document.getElementById('usersTbl').innerHTML = `<tr><td><strong>${n}</strong></td><td>${user.email}</td><td style="font-size:11px;color:var(--muted);">${user.uid.slice(0,12)}...</td><td><span class="dot">Activo</span></td></tr>`;
+  document.getElementById('stUsers').textContent = '1';
+  bootApp();
+});
+document.getElementById('logoutBtn').onclick = () => signOut(auth);
+
+/* ── BOOT ── */
+function bootApp(){
+  listenMovies();
+  listenResellers();
+  loadFiles();
+}
+
+/* ── NAVIGATION ── */
+window.nav = (id) => {
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('on'));
+  document.querySelectorAll('.sb-item').forEach(i=>i.classList.remove('active'));
+  document.getElementById('page-'+id)?.classList.add('on');
+  document.querySelector(`.sb-item[data-page="${id}"]`)?.classList.add('active');
+  if(id==='files') loadFiles();
+};
+document.querySelectorAll('.sb-item[data-page]').forEach(el=>{
+  el.addEventListener('click',()=>nav(el.dataset.page));
+});
+
+/* ── MOVIES REALTIME ── */
+function listenMovies(){
+  const q = query(collection(db,'movies'), orderBy('createdAt','desc'));
+  onSnapshot(q, snap=>{
+    allMovies = snap.docs.map(d=>({id:d.id,...d.data()}));
+    document.getElementById('stMovies').textContent = allMovies.length;
+    renderMoviesTbl(allMovies);
+    renderDashRecent(allMovies.slice(0,5));
+  }, ()=>{
+    // Fallback: load from Node API
+    fetch(`${API}/api/movies`).then(r=>r.json()).then(data=>{
+      allMovies = data;
+      document.getElementById('stMovies').textContent = allMovies.length;
+      renderMoviesTbl(allMovies);
+      renderDashRecent(allMovies.slice(0,5));
+    }).catch(()=>{});
+  });
+}
+
+function renderMoviesTbl(movies){
+  const tb = document.getElementById('moviesTbl');
+  if(!movies.length){
+    tb.innerHTML=`<tr><td colspan="6"><div class="empty"><div class="empty-icon">🎬</div><p>Sin películas. <a href="#" onclick="nav('add')" style="color:var(--accent)">Agregar una →</a></p></div></td></tr>`;
+    return;
+  }
+  tb.innerHTML = movies.map(m=>`
+    <tr>
+      <td>${m.poster?`<img class="tbl-thumb" src="https://image.tmdb.org/t/p/w92${m.poster}" alt="">`:`<div class="tbl-thumb">🎬</div>`}</td>
+      <td><div class="tbl-title">${m.title}</div><div class="tbl-sub">${m.genre||''}</div></td>
+      <td style="color:var(--muted);font-size:12px;">${m.year||'—'}</td>
+      <td style="color:var(--yellow);font-size:12px;">${m.rating?'★'+parseFloat(m.rating).toFixed(1):'—'}</td>
+      <td><span class="dot ${m.videoUrl?'':'off'}">${m.videoUrl?'Con video':'Sin video'}</span></td>
+      <td><div class="tbl-actions">
+        <button class="btn btn-ghost btn-sm btn-ico" onclick="editMovie('${m.id}')" title="Editar">✏️</button>
+        <button class="btn btn-danger btn-sm btn-ico" onclick="askDelete('${m.id}','${m.title.replace(/'/g,"\\'")}')">🗑️</button>
+      </div></td>
+    </tr>`).join('');
+}
+
+window.filterTbl = q => renderMoviesTbl(allMovies.filter(m=>m.title.toLowerCase().includes(q.toLowerCase())));
+
+window.editMovie = id => {
+  const m = allMovies.find(x=>x.id===id); if(!m) return;
+  ['fTitle','fOTitle','fYear','fGenre','fRating','fRuntime','fLang','fOverview','fDirector','fCast','fTmdbId','fPoster','fBackdrop','fVideoUrl']
+    .forEach(k=>{ const field = k.replace('f','').replace(/^./,c=>c.toLowerCase()); document.getElementById(k).value = m[field]||m[k.slice(1).toLowerCase()]||''; });
+  document.getElementById('fTitle').value     = m.title||'';
+  document.getElementById('fOTitle').value    = m.originalTitle||'';
+  document.getElementById('fYear').value      = m.year||'';
+  document.getElementById('fGenre').value     = m.genre||'';
+  document.getElementById('fRating').value    = m.rating||'';
+  document.getElementById('fRuntime').value   = m.runtime||'';
+  document.getElementById('fLang').value      = m.lang||'';
+  document.getElementById('fOverview').value  = m.overview||'';
+  document.getElementById('fDirector').value  = m.director||'';
+  document.getElementById('fCast').value      = m.cast||'';
+  document.getElementById('fTmdbId').value    = m.tmdbId||'';
+  document.getElementById('fPoster').value    = m.poster||'';
+  document.getElementById('fBackdrop').value  = m.backdrop||'';
+  document.getElementById('fVideoUrl').value  = m.videoUrl||'';
+  nav('add');
+  toast('Película cargada para editar','warn');
+};
+
+window.askDelete = (id,title) => {
+  document.getElementById('confirmTitle').textContent = 'Eliminar película';
+  document.getElementById('confirmMsg').textContent   = `¿Seguro que quieres eliminar "${title}"? Esta acción no se puede deshacer.`;
+  confirmCb = async()=>{ await deleteDoc(doc(db,'movies',id)); toast('Película eliminada','ok'); closeConfirm(); };
+  document.getElementById('confirmModal').classList.add('on');
+};
+
+function renderDashRecent(movies){
+  const el = document.getElementById('dashRecent');
+  if(!movies.length){ el.innerHTML='<div class="empty"><div class="empty-icon">🎬</div><p>Sin películas aún</p></div>'; return; }
+  el.innerHTML = `<div class="recent-list">${movies.map(m=>`
+    <div class="recent-item">
+      ${m.poster?`<img class="recent-thumb" src="https://image.tmdb.org/t/p/w92${m.poster}" alt="">`:`<div class="recent-thumb">🎬</div>`}
+      <div><div style="font-size:13px;font-weight:600;">${m.title}</div><div style="font-size:11px;color:var(--muted);">${m.year||''} ${m.genre||''}</div></div>
+    </div>`).join('')}</div>`;
+}
+
+/* ── TMDB ── */
+window.tmdbSearch = async () => {
+  const q = document.getElementById('tmdbQ').value.trim();
+  if(!q) return;
+  const btn = document.getElementById('tmdbBtn');
+  btn.innerHTML = '<span class="spinner"></span>';
+  btn.disabled = true;
+  const res = document.getElementById('tmdbResults');
+  res.innerHTML = '';
+  try {
+    const r = await fetch(`https://api.themoviedb.org/3/search/movie?query=${encodeURIComponent(q)}&language=es-MX`,{headers:{Authorization:`Bearer ${TMDB}`}});
+    const data = await r.json();
+    if(!data.results?.length){ res.innerHTML='<p style="color:var(--muted);font-size:13px;">Sin resultados para "'+q+'"</p>'; return; }
+    window._tmdbList = data.results;
+    res.innerHTML = data.results.slice(0,12).map(m=>`
+      <div class="tmdb-card" id="tc-${m.id}" onclick="pickTmdb(${m.id})">
+        ${m.poster_path?`<img src="https://image.tmdb.org/t/p/w185${m.poster_path}" loading="lazy" alt="">`:`<div class="noposter">🎬</div>`}
+        <div class="tmdb-card-body">
+          <div class="tmdb-card-title">${m.title}</div>
+          <div class="tmdb-card-meta">${m.release_date?.slice(0,4)||'—'} · ★${m.vote_average?.toFixed(1)||'—'}</div>
+        </div>
+      </div>`).join('');
+  } catch(e){ res.innerHTML='<p style="color:#ff5555;font-size:13px;">Error al conectar con TMDB.</p>'; }
+  finally { btn.innerHTML='Buscar'; btn.disabled=false; }
+};
+
+window.pickTmdb = async (id) => {
+  document.querySelectorAll('.tmdb-card').forEach(c=>{ c.classList.remove('sel'); c.querySelector('.tmdb-sel-badge')?.remove(); });
+  const card = document.getElementById(`tc-${id}`);
+  if(card){ card.classList.add('sel'); card.insertAdjacentHTML('beforeend','<div class="tmdb-sel-badge">✓</div>'); }
+  try {
+    const [mr, cr] = await Promise.all([
+      fetch(`https://api.themoviedb.org/3/movie/${id}?language=es-MX`,{headers:{Authorization:`Bearer ${TMDB}`}}),
+      fetch(`https://api.themoviedb.org/3/movie/${id}/credits?language=es-MX`,{headers:{Authorization:`Bearer ${TMDB}`}})
+    ]);
+    const m = await mr.json();
+    const credits = await cr.json();
+    const director = credits.crew?.find(c=>c.job==='Director')?.name||'';
+    const cast = credits.cast?.slice(0,5).map(c=>c.name).join(', ')||'';
+    const genres = m.genres?.map(g=>g.name).join(', ')||'';
+    // Fill form
+    document.getElementById('fTitle').value    = m.title||'';
+    document.getElementById('fOTitle').value   = m.original_title||'';
+    document.getElementById('fYear').value     = m.release_date?.slice(0,4)||'';
+    document.getElementById('fGenre').value    = genres;
+    document.getElementById('fRating').value   = m.vote_average?.toFixed(1)||'';
+    document.getElementById('fRuntime').value  = m.runtime||'';
+    document.getElementById('fLang').value     = m.original_language||'';
+    document.getElementById('fOverview').value = m.overview||'';
+    document.getElementById('fDirector').value = director;
+    document.getElementById('fCast').value     = cast;
+    document.getElementById('fTmdbId').value   = m.id||'';
+    document.getElementById('fPoster').value   = m.poster_path||'';
+    document.getElementById('fBackdrop').value = m.backdrop_path||'';
+    if(!document.getElementById('fVideoUrl').value)
+      document.getElementById('fVideoUrl').value = `${API}/uploads/movies/`;
+    // Preview
+    const prev = document.getElementById('moviePreview');
+    prev.style.display = 'flex';
+    document.getElementById('prevImg').src = m.poster_path ? `https://image.tmdb.org/t/p/w185${m.poster_path}` : '';
+    document.getElementById('prevTitle').textContent = m.title;
+    document.getElementById('prevOverview').textContent = m.overview||'';
+    document.getElementById('prevBadges').innerHTML = `
+      <span class="badge bg">${m.release_date?.slice(0,4)||'—'}</span>
+      <span class="badge bgp">${genres}</span>
+      <span class="badge bgy">★ ${m.vote_average?.toFixed(1)||'—'}</span>
+      ${m.runtime?`<span class="badge bgg">⏱ ${m.runtime} min</span>`:''}`;
+    toast('✓ Datos autocargados desde TMDB','ok');
+  } catch(e){ toast('Error al cargar detalles de TMDB','err'); }
+};
+
+/* ── SAVE MOVIE ── */
+window.saveMovie = async () => {
+  const title = document.getElementById('fTitle').value.trim();
+  if(!title){ toast('El título es obligatorio','err'); return; }
+  const data = {
+    title,
+    originalTitle: document.getElementById('fOTitle').value,
+    year:          document.getElementById('fYear').value,
+    genre:         document.getElementById('fGenre').value,
+    rating:        document.getElementById('fRating').value,
+    runtime:       document.getElementById('fRuntime').value,
+    lang:          document.getElementById('fLang').value,
+    overview:      document.getElementById('fOverview').value,
+    director:      document.getElementById('fDirector').value,
+    cast:          document.getElementById('fCast').value,
+    tmdbId:        document.getElementById('fTmdbId').value,
+    poster:        document.getElementById('fPoster').value,
+    backdrop:      document.getElementById('fBackdrop').value,
+    videoUrl:      document.getElementById('fVideoUrl').value,
+    active:        true,
+    createdAt:     serverTimestamp()
+  };
+  try {
+    await addDoc(collection(db,'movies'), data);
+    toast('✓ Película guardada y visible en xPlay','ok');
+    clearForm();
+    nav('movies');
+  } catch(e){ toast('Error al guardar: '+e.message,'err'); }
+};
+
+window.clearForm = () => {
+  ['fTitle','fOTitle','fYear','fGenre','fRating','fRuntime','fLang','fOverview','fDirector','fCast','fTmdbId','fPoster','fBackdrop','fVideoUrl'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('moviePreview').style.display='none';
+  document.getElementById('tmdbResults').innerHTML='';
+  document.getElementById('tmdbQ').value='';
+  document.getElementById('uploadStatus').textContent='';
+};
+
+/* ── FILE UPLOAD ── */
+window.onFileSelect = (input) => {
+  const file = input.files[0]; if(!file) return;
+  const safeName = file.name.replace(/[^a-zA-Z0-9._\-]/g,'_');
+  document.getElementById('fVideoUrl').value = `${API}/uploads/movies/${safeName}`;
+  document.getElementById('uploadStatus').textContent = `📄 ${file.name} (${(file.size/1024/1024).toFixed(1)} MB) — subiendo...`;
+  uploadFile(file);
+};
+
+function uploadFile(file){
+  const bar  = document.getElementById('uploadBar');
+  const fill = document.getElementById('uploadBarFill');
+  const stat = document.getElementById('uploadStatus');
+  bar.style.display='block';
+  const fd = new FormData(); fd.append('file', file);
+  const xhr = new XMLHttpRequest();
+  xhr.upload.onprogress = e => {
+    if(e.lengthComputable){
+      const p = Math.round(e.loaded/e.total*100);
+      fill.style.width = p+'%';
+      stat.textContent = `⬆️ Subiendo ${p}%...`;
+    }
+  };
+  xhr.onload = () => {
+    if(xhr.status===200){
+      const res = JSON.parse(xhr.responseText);
+      document.getElementById('fVideoUrl').value = res.url;
+      stat.textContent = '✅ Video subido exitosamente';
+      stat.style.color = 'var(--green)';
+      toast('✓ Video subido al servidor','ok');
+      loadFiles();
+    } else {
+      stat.textContent = '❌ Error al subir. Revisa que el servidor esté activo.';
+      stat.style.color = '#ff5555';
+      toast('Error al subir el video','err');
+    }
+  };
+  xhr.onerror = () => {
+    stat.textContent = '❌ No se pudo conectar al servidor en puerto 3000. Ingresa la URL manualmente.';
+    stat.style.color = '#ff5555';
+  };
+  xhr.open('POST', `${API}/upload`);
+  xhr.send(fd);
+}
+
+// Drag & drop
+const zone = document.getElementById('uploadZone');
+zone.addEventListener('dragover',  e=>{ e.preventDefault(); zone.classList.add('drag'); });
+zone.addEventListener('dragleave', ()=>zone.classList.remove('drag'));
+zone.addEventListener('drop',      e=>{ e.preventDefault(); zone.classList.remove('drag'); if(e.dataTransfer.files[0]){ document.getElementById('videoFile').files=e.dataTransfer.files; onFileSelect(document.getElementById('videoFile')); } });
+
+/* ── SERVER FILES ── */
+window.loadFiles = async () => {
+  const panel = document.getElementById('filesPanel');
+  panel.innerHTML = '<div class="empty"><div class="empty-icon">⏳</div><p>Conectando con servidor...</p></div>';
+  try {
+    const r = await fetch(`${API}/api/files`);
+    if(!r.ok) throw new Error('HTTP '+r.status);
+    const files = await r.json();
+    document.getElementById('stFiles').textContent = files.length;
+    if(!files.length){
+      panel.innerHTML='<div class="empty"><div class="empty-icon">📂</div><p>No hay videos en /uploads/movies/</p></div>';
+      return;
+    }
+    panel.innerHTML = files.map(f=>`
+      <div class="file-row">
+        <span style="font-size:18px;">🎬</span>
+        <div class="file-row-name">${f.name}</div>
+        <div class="file-row-size">${f.size}</div>
+        <div style="display:flex;gap:6px;flex-shrink:0;">
+          <button class="btn btn-ghost btn-sm" onclick="useFile('${f.url}','${f.name}')">Usar en película</button>
+          <a href="${f.url}" target="_blank" class="btn btn-ghost btn-sm btn-ico" title="Reproducir">▶</a>
+        </div>
+      </div>`).join('');
+  } catch(e){
+    panel.innerHTML=`
+      <div class="empty" style="padding:40px;">
+        <div class="empty-icon">⚠️</div>
+        <p style="color:#ff6666;margin-bottom:8px;">No se pudo conectar al servidor Node.js</p>
+        <p style="font-size:12px;color:var(--muted);">Verifica que el servidor esté corriendo en <strong style="color:#aaa;">puerto 3000</strong></p>
+        <p style="font-size:12px;color:var(--muted);margin-top:4px;">En SSH ejecuta: <code style="background:#0a0a16;padding:2px 6px;border-radius:4px;">pm2 status</code></p>
+        <button class="btn btn-ghost btn-sm" style="margin-top:14px;" onclick="loadFiles()">↺ Reintentar</button>
+      </div>`;
+  }
+};
+
+window.useFile = (url, name) => {
+  document.getElementById('fVideoUrl').value = url;
+  nav('add');
+  toast(`✓ URL asignada: ${name}`,'ok');
+};
+
+/* ── RESELLERS ── */
+function listenResellers(){
+  onSnapshot(collection(db,'resellers'), snap=>{
+    allResellers = snap.docs.map(d=>({id:d.id,...d.data()}));
+    document.getElementById('stResellers').textContent = allResellers.length;
+    renderResellersTbl(allResellers);
+  });
+}
+
+function renderResellersTbl(list){
+  const tb = document.getElementById('resellersTbl');
+  if(!list.length){ tb.innerHTML=`<tr><td colspan="6" style="text-align:center;padding:40px;color:var(--muted);">Sin revendedores. <a href="#" onclick="openResellerModal()" style="color:var(--accent)">Crear uno →</a></td></tr>`; return; }
+  const pkgs  = {'1m':'1 Mes','3m':'3 Meses','6m1':'6+1 Meses','12m2':'12+2 Meses'};
+  const types = {'super':'Súper Revendedor','reseller':'Revendedor'};
+  tb.innerHTML = list.map(r=>`
+    <tr>
+      <td><div class="tbl-title">${r.name}</div></td>
+      <td style="color:var(--muted);font-size:12px;">@${r.username}</td>
+      <td style="color:var(--purple);font-size:12px;">${types[r.type]||r.type}</td>
+      <td style="color:var(--muted);font-size:12px;">${pkgs[r.package]||r.package||'—'}</td>
+      <td><span class="dot ${r.status==='active'?'':'off'}">${r.status==='active'?'Activo':'Inactivo'}</span></td>
+      <td><button class="btn btn-danger btn-sm btn-ico" onclick="askDeleteReseller('${r.id}','${r.name.replace(/'/g,"\\'")}')">🗑️</button></td>
+    </tr>`).join('');
+}
+
+window.openResellerModal  = () => document.getElementById('resellerModal').classList.add('on');
+window.closeResellerModal = () => document.getElementById('resellerModal').classList.remove('on');
+
+window.saveReseller = async () => {
+  const name = document.getElementById('rName').value.trim();
+  const user = document.getElementById('rUser').value.trim();
+  const pass = document.getElementById('rPass').value;
+  const pass2= document.getElementById('rPass2').value;
+  const type = document.getElementById('rType').value;
+  const pkg  = document.getElementById('rPkg').value;
+  if(!name||!user||!pass||!type||!pkg){ toast('Completa todos los campos obligatorios','err'); return; }
+  if(pass!==pass2){ toast('Las contraseñas no coinciden','err'); return; }
+  await addDoc(collection(db,'resellers'),{
+    name, username:user,
+    email:  document.getElementById('rEmail').value,
+    mobile: document.getElementById('rMobile').value,
+    type, package:pkg,
+    status: document.getElementById('rStatus').value,
+    credits:document.getElementById('rCredits').value,
+    serial: document.getElementById('rSerial').value,
+    createdAt: serverTimestamp()
+  });
+  toast('✓ Revendedor creado','ok');
+  closeResellerModal();
+  ['rName','rUser','rPass','rPass2','rEmail','rMobile','rSerial'].forEach(id=>document.getElementById(id).value='');
+};
+
+window.askDeleteReseller = (id, name) => {
+  document.getElementById('confirmTitle').textContent='Eliminar revendedor';
+  document.getElementById('confirmMsg').textContent=`¿Eliminar a "${name}"?`;
+  confirmCb = async()=>{ await deleteDoc(doc(db,'resellers',id)); toast('Revendedor eliminado'); closeConfirm(); };
+  document.getElementById('confirmModal').classList.add('on');
+};
+
+/* ── CONFIRM ── */
+window.closeConfirm = () => document.getElementById('confirmModal').classList.remove('on');
+document.getElementById('confirmOk').onclick = () => { if(confirmCb) confirmCb(); };
+
+/* ── TOAST ── */
+window.toast = (msg, type='') => {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.className = `toast ${type} on`;
+  clearTimeout(t._timer);
+  t._timer = setTimeout(()=>t.classList.remove('on'), 3200);
+};
+</script>
+</body>
+</html>
